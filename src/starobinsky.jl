@@ -1,10 +1,10 @@
-# Teukolsky–Starobinsky identity, specialized to s=+2 -> s=-2.
+# Teukolsky–Starobinsky identity, specialized to s = +2 → s = −2.
 # Adapted from Gabriel Andres Piovano's TsolverUpFromTSidentity (MIT);
-# see THIRD_PARTY_NOTICES.md. Coefficients are reduced from the supplied
-# Mathematica R and R' identities, with common subexpressions shared.
-# They map (Rplus,Rplus') to (Rminus,Rminus') after division by 16omega^4.
-function _up_ts_physical_coefficients(r, a, m, omega, lp)
-    d = Delta(r,a)
+# see THIRD_PARTY_NOTICES.md. Coefficients are reduced from the Mathematica
+# R and R′ identities, with common subexpressions shared. They map
+# (R₊, R₊′) to (R₋, R₋′) after division by 16ω⁴.
+function starobinsky_coefficients(r, a, m, omega, lp)
+    d = r^2 - 2r + a^2
     k = (r^2+a^2)*omega-a*m
     t0 = 32im
     t1 = k * t0
@@ -78,29 +78,22 @@ function _up_ts_physical_coefficients(r, a, m, omega, lp)
     return A, B, E, F
 end
 
-# Cancel the identical oscillatory factors analytically. For either spin,
-# R_s=Delta^(-s)/r * exp(i omega rstar + i m azimuth) * psi_s.
-# The logarithmic derivatives include +a*m, as in the HSC ODE and Mathematica
-# resfac; this is independent of PlungeKerr's existing radial wrapper convention.
-function _up_ts_state(state, r, a, m, omega, lambda_plus)
-    A,B,E,F = _up_ts_physical_coefficients(r,a,m,omega,lambda_plus)
-    delta = Delta(r,a)
-    phase_prime = ((r^2+a^2)*omega+a*m)/delta
-    Lplus = -4*(r-1)/delta - 1/r + im*phase_prime
-    Lminus = 4*(r-1)/delta - 1/r + im*phase_prime
-    u,v = state[1],state[2]
-    vphysical = v+Lplus*u
-    scale = inv(16*omega^4*delta^4)
-    value = scale*(A*u+B*vphysical)
-    derivative = scale*(E*u+F*vphysical)-Lminus*value
-    return SA[value,derivative]
-end
+"""
+    starobinsky_state(positive, r, (ψ, ψ′))
 
-struct _TransformedUpSolution{S,P}
-    positive_solution::S
-    parameters::P
-end
-function (solution::_TransformedUpSolution)(r::Real)
-    p=solution.parameters
-    return _up_ts_state(solution.positive_solution(r),r,p.a,p.m,p.omega,p.lambda)
+Map an s = +2 rescaled state of the equation `positive` (eigenvalue λ₊) to the
+s = −2 state with eigenvalue λ₊ + 4. The identical oscillatory factors of both
+rescalings cancel analytically; their logarithmic derivatives include +a m.
+"""
+function starobinsky_state(positive::RadialEquation, r, (u, v))
+    (; bh, m, ω, λ) = positive
+    A, B, E, F = starobinsky_coefficients(r, bh.a, m, ω, λ)
+    Δ = delta(bh, r)
+    phase_derivative = ((r^2 + bh.a^2) * ω + bh.a * m) / Δ
+    Lplus = -4(r - 1) / Δ - 1 / r + im * phase_derivative
+    Lminus = 4(r - 1) / Δ - 1 / r + im * phase_derivative
+    physical_derivative = v + Lplus * u
+    scale = inv(16ω^4 * Δ^4)
+    value = scale * (A * u + B * physical_derivative)
+    return SA[value, scale * (E * u + F * physical_derivative) - Lminus * value]
 end

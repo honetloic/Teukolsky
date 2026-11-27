@@ -1,30 +1,36 @@
 # Teukolsky.jl
 
-**Alpha v0.1.0-alpha.1 · Julia 1.11+ · MIT**
-
-Homogeneous radial Teukolsky solutions in the rescaled psi representation.
-For s=-2, the default UP route integrates s=+2 and applies the
-Teukolsky–Starobinsky transformation. A direct route remains available.
-
-After the alpha tag is published:
+Homogeneous solutions of the radial Teukolsky equation in Kerr spacetime
+(Julia 1.11+, MIT).
 
 ```julia
-using Pkg
-Pkg.add(url="https://github.com/honetloic/Teukolsky.git", rev="v0.1.0-alpha.1")
 using Teukolsky
-psi = psi_up(-2,2,0.0,0.1,4.0,2.1,8.0;reltol=1e-12,abstol=1e-12)
-psi(4.0) # (psi, dpsi/dr, d²psi/dr²)
+bh = Kerr(0.4)                                  # unit mass, spin a; bh.r_plus, bh.r_minus
+eq = RadialEquation(bh, -2, 2, 0.3, λ)          # s, m, ω, spheroidal eigenvalue λ
+ψin = homogeneous_solution(In(), eq, rin, rout) # ingoing at the horizon
+ψup = homogeneous_solution(Up(), eq, rin, rout) # outgoing at infinity
+ψ, dψ, d2ψ = ψup(5.0)
 ```
 
-Both psi_in and psi_up forward solver controls. See docs/src/api/homogeneous.md
-for the transformation and domain conventions. Boundary-series accuracy is distinct
-from ODE tolerance; static modes and extreme near-horizon limits are restricted.
-The high-precision Wronskian fixtures and differential-identity checks are in test/.
+Solutions are for the rescaled function ψ of each branch and satisfy
+`ψ″ + p ψ′ + q ψ = 0`. Each solution is seeded by an asymptotic series
+(around the horizon for `In`, in 1/r for `Up`) and integrated with
+OrdinaryDiffEq (`solver`, `reltol`, `abstol` keywords; defaults
+`AutoVern9(Rosenbrock23())`, 1e-12). The series is used beyond its seeding
+radius. For `Up` with s = −2 the default integrates s = +2 and applies the
+Teukolsky–Starobinsky identity (`starobinsky=false` integrates directly).
+The `Up` condition requires ω ≠ 0.
 
-Run tests in the installed environment with Pkg.test("Teukolsky"), or run
-`julia scripts/ci.jl` from a checkout to test in a fresh environment. Root manifests
-are local development files and are not distributed. CI targets Julia 1.11 on
-Linux, macOS and Windows; inspect actual CI results before release.
+Kerr helpers: `delta(bh, r)`, `K(bh, r, ω, m)`, `tortoise(bh, r)`,
+`azimuthal_tortoise(bh, r)`.
 
-See LICENSE and THIRD_PARTY_NOTICES.md for the MIT terms and upstream attribution.
-No GitHub tag is created by these preparation files.
+| File | Contents |
+|---|---|
+| `src/kerr.jl` | `Kerr` and metric functions |
+| `src/equation.jl` | `In`/`Up` branches, `RadialEquation`, ODE coefficients |
+| `src/series.jl` | Horizon and infinity boundary series |
+| `src/starobinsky.jl` | s = +2 → s = −2 map for `Up` |
+| `src/solve.jl` | `HomogeneousSolution`, `homogeneous_solution` |
+
+Tests (`Pkg.test()`) include high-precision Mathematica Wronskians and the
+Starobinsky differential identity. See THIRD_PARTY_NOTICES.md for attribution.
