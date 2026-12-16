@@ -65,6 +65,18 @@ using Teukolsky: coefficients, ode_rhs, starobinsky_state, boundary_series
                                                         starobinsky=true)
     end
 
+    @testset "Tight tolerances near the horizon (default solver)" begin
+        # (ℓ, m) = (4, 3) at a = 0.9, ω = -0.0375, rin 2.5% of the plunge span above r₊: the former
+        # AutoVern9(Rosenbrock23) default switched to Rosenbrock23 near rin at 1e-14 (MaxIters).
+        eq = RadialEquation(Kerr(0.9), -2, 3, -0.0375, 18.2437292437143)
+        rin, rout = 1.4580147230392626, 2.3430078704470825
+        for branch in (Up(), In())
+            sols = [homogeneous_solution(branch, eq, rin, rout; reltol=tol, abstol=tol) for tol in (1e-12, 1e-14)]
+            r = branch isa Up ? rin : rout
+            @test isapprox(sols[1](r)[1], sols[2](r)[1]; rtol=1e-9)
+        end
+    end
+
     @testset "High-precision Schwarzschild Wronskians" begin
         # Mathematica references (2026-09-30) for the established In/Up normalization.
         for (ω, reference) in ((0.1, -50253.6567371149546695 + 1304.4800640425402im),

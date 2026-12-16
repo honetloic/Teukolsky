@@ -16,7 +16,7 @@ Solutions are for the rescaled function ψ of each branch and satisfy
 `ψ″ + p ψ′ + q ψ = 0`. Each solution is seeded by an asymptotic series
 (around the horizon for `In`, in 1/r for `Up`) and integrated with
 OrdinaryDiffEq (`solver`, `reltol`, `abstol` keywords; defaults
-`AutoVern9(Rosenbrock23())`, 1e-12). The series is used beyond its seeding
+`Vern9()`, 1e-12). The series is used beyond its seeding
 radius. For `Up` with s = −2 the default integrates s = +2 and applies the
 Teukolsky–Starobinsky identity (`starobinsky=false` integrates directly).
 The `Up` condition requires ω ≠ 0.

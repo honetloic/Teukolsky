@@ -1,4 +1,7 @@
-const DEFAULT_SOLVER = AutoVern9(Rosenbrock23(autodiff=false))
+# Vern9 alone: the equation is not stiff on r ≥ rin (the boundary series covers the horizon), and
+# the former AutoVern9(Rosenbrock23) switched to the 2nd-order method near rin at tolerances
+# ≤ 1e-14, where it ran out of iterations (PlungeKerr tol10 sweep, a = 0.9, ω = -0.0375).
+const DEFAULT_SOLVER = Vern9()
 const DEFAULT_TOLERANCE = 1e-12
 
 """
